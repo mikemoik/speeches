@@ -1,0 +1,32 @@
+# Tag push v* -> GitHub release with the committed PDFs attached.
+# Uses the workflow's built-in GITHUB_TOKEN; no local gh login needed.
+#   main.pdf                         pdfpc build (in-slide clips via pdfpc)
+#   speeches-<tag>-windows.zip       main_windows.pdf + media/*.mp4 (plain run: links,
+#                                    for Acrobat/pympress; unzip before opening)
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package Windows build
+        run: |
+          zip -r "speeches-${GITHUB_REF_NAME}-windows.zip" main_windows.pdf media/*.mp4
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "$GITHUB_REF_NAME" \
+            --notes "$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")" \
+            main.pdf "speeches-${GITHUB_REF_NAME}-windows.zip"
