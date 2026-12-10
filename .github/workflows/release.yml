@@ -3,6 +3,8 @@
 #   main.pdf                         pdfpc build (in-slide clips via pdfpc)
 #   speeches-<tag>-windows.zip       main_windows.pdf + media/*.mp4 (plain run: links,
 #                                    for Acrobat/pympress; unzip before opening)
+#   main.pptx                        PowerPoint: page pictures + embedded auto-looping
+#                                    clips (built here: too large for git)
 name: release
 
 on:
@@ -22,6 +24,16 @@ jobs:
         run: |
           zip -r "speeches-${GITHUB_REF_NAME}-windows.zip" main_windows.pdf media/*.mp4
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build PowerPoint version
+        run: |
+          command -v ffmpeg || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
+          pip install pymupdf python-pptx
+          python tools/pdf_to_pptx.py main.pdf main.pptx
+
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -29,4 +41,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME" \
             --title "$GITHUB_REF_NAME" \
             --notes "$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")" \
-            main.pdf "speeches-${GITHUB_REF_NAME}-windows.zip"
+            main.pdf main.pptx "speeches-${GITHUB_REF_NAME}-windows.zip"
