@@ -36,6 +36,18 @@
 \usepackage{pifont}            % \ding{51} checkmark (Fira lacks U+2713)
 \usepackage{hyperref}
 
+% --- video clips -------------------------------------------------------------
+% \videoclip{file}{poster}: clickable poster that launches an external video file.
+% pdfpc build (default): run:file?autostart&loop -> pdfpc plays it in-slide.
+% Plain build (\def\plainclips{} before \input, see `make windows`): run:file
+% only, so Acrobat/pympress/any viewer finds the file (media/ must sit next to
+% the PDF).
+\newif\ifpdfpc \pdfpctrue
+\ifdefined\plainclips \pdfpcfalse \fi
+\newcommand{\videoclip}[2]{%
+  \ifpdfpc\href{run:#1?autostart\&loop}{#2}%
+  \else\href{run:#1}{#2}\fi}
+
 % --- metadata --------------------------------------------------------------
 \title{HD Maps}
 %\subtitle{A subtitle that says more}
@@ -62,7 +74,7 @@
     % camera sequence video, below the title, autostart+loop
     \node[anchor=north, inner sep=0] (V)
       at ([yshift=-17mm]current page.north)
-      {\href{run:media/kitti04_image2.mp4?autostart\&loop}
+      {\videoclip{media/kitti04_image2.mp4}
             {\includegraphics[width=0.86\paperwidth,height=0.32\paperheight,keepaspectratio]{media/kitti04_image2_poster.jpg}}};
     % additional sensor data, drawn as a stack of cards (top-right input)
     \node[draw=black!55, fill=cInput, rounded corners=2pt, line width=.6pt, anchor=north east,
@@ -214,35 +226,35 @@
 
 \begin{frame}[plain]
   \centerline{%
-    \href{run:media/a2_perception_2.mp4?autostart\&loop}
+    \videoclip{media/a2_perception_2.mp4}
          {\includegraphics[height=0.95\paperheight]{media/a2_perception_2_poster.jpg}}%
   }
 \end{frame}
 
 \begin{frame}[plain]
   \centerline{%
-    \href{run:media/a4_tag_kps_class.mp4?autostart\&loop}
+    \videoclip{media/a4_tag_kps_class.mp4}
          {\includegraphics[height=0.95\paperheight]{media/a4_tag_kps_class_poster.jpg}}%
   }
 \end{frame}
 
 \begin{frame}[plain]
   \centerline{%
-    \href{run:media/a4_tag_kps_depth.mp4?autostart\&loop}
+    \videoclip{media/a4_tag_kps_depth.mp4}
          {\includegraphics[height=0.95\paperheight]{media/a4_tag_kps_depth_poster.jpg}}%
   }
 \end{frame}
 
 \begin{frame}{HD Map Visualization 1}
   \centerline{%
-    \href{run:media/static_dynamic.mp4?autostart\&loop}
+    \videoclip{media/static_dynamic.mp4}
          {\includegraphics[width=\paperwidth,height=0.95\paperheight,keepaspectratio]{media/static_dynamic_poster.jpg}}%
   }
 \end{frame}
 
 \begin{frame}{HD Map Visualization 2}
   \centerline{%
-    \href{run:media/reveal_lift_return.mp4?autostart\&loop}
+    \videoclip{media/reveal_lift_return.mp4}
          {\includegraphics[width=\paperwidth,height=0.95\paperheight,keepaspectratio]{media/reveal_lift_return_poster.jpg}}%
   }
 \end{frame}
@@ -264,7 +276,7 @@
 % virtual-camera render of the built HD map (seq04), autostart+loop
 \begin{frame}{HD Map Localization ({\tt Prototype}): Virtual Camera} % virtual_camera
   \centerline{%
-    \href{run:media/virtual_camera.mp4?autostart\&loop}
+    \videoclip{media/virtual_camera.mp4}
          {\includegraphics[width=\paperwidth,height=0.95\paperheight,keepaspectratio]{media/virtual_camera_poster.jpg}}%
   }
 \end{frame}
@@ -273,7 +285,7 @@
 \begin{frame}{HD Map Localization ({\tt Prototype}): Factor Graph} % map_iso_chase_10px
   \begin{tikzpicture}[remember picture, overlay]
     \node[yshift=-8mm,anchor=center, inner sep=0] at (current page.center)
-      {\href{run:media/map_iso_chase_10px.mp4?autostart\&loop}
+      {\videoclip{media/map_iso_chase_10px.mp4}
             {\includegraphics[width=\paperwidth,height=0.75\paperheight,keepaspectratio]{media/map_iso_chase_10px_poster.jpg}}};
     % info box
     \node[draw=black!55, fill=white, rounded corners=2pt, line width=.6pt,
@@ -286,7 +298,7 @@
 \begin{frame}{HD Map Localization ({\tt Prototype}): Factor Graph} % map_iso_chase_0px
   \begin{tikzpicture}[remember picture, overlay]
     \node[yshift=-8mm,anchor=center, inner sep=0] at (current page.center)
-      {\href{run:media/map_iso_chase.mp4?autostart\&loop}
+      {\videoclip{media/map_iso_chase.mp4}
             {\includegraphics[width=\paperwidth,height=0.75\paperheight,keepaspectratio]{media/map_iso_chase_poster.jpg}}};
     % info box
     \node[draw=black!55, fill=white, rounded corners=2pt, line width=.6pt,

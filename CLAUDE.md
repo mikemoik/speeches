@@ -10,6 +10,7 @@ LaTeX sources for tech-talk slides. Engine: **lualatex** (pinned in `.latexmkrc`
 
 ```
 make              # one-shot build → main.pdf
+make windows      # main_windows.pdf: plain run: links for Acrobat/pympress (ship with media/)
 make watch        # rebuild on save, refresh viewer
 make clean        # remove aux files (keep PDF)
 make distclean    # remove aux files AND the PDF
