@@ -5,12 +5,14 @@ Each PDF page becomes one slide carrying a full-bleed picture of the page
 (pixel-identical to the PDF, text not editable). Every `run:` launch link that
 points at a video (the \\videoclip posters) is replaced by the embedded clip,
 placed exactly over the poster's link rectangle, with the rendered poster as
-its still frame, set to start automatically and loop.
+its still frame, set to start automatically and loop. The slide-show media
+controls (play bar on hover) are switched off deck-wide unless
+--media-controls is given (Slide Show > "Show Media Controls" in PowerPoint).
 
 Clips that are not H.264 are transcoded with ffmpeg (H.264/yuv420p,
 faststart) into a cache dir, since PowerPoint on Windows plays those reliably.
 
-    python tools/pdf_to_pptx.py main.pdf main.pptx [--dpi 220] [--cache build/pptx]
+    python tools/pdf_to_pptx.py main.pdf main.pptx [--dpi 220] [--cache build/pptx] [--media-controls]
 
 Needs: pymupdf, python-pptx (pip), ffmpeg + ffprobe (system).
 """
@@ -31,6 +33,9 @@ from pptx.util import Emu
 EMU_PER_PT = 12700
 VIDEO_EXT = {".mp4", ".m4v", ".mov", ".avi", ".mkv", ".webm"}
 NS_P = "http://schemas.openxmlformats.org/presentationml/2006/main"
+NS_P14 = "http://schemas.microsoft.com/office/powerpoint/2010/main"
+# MS-PPTX ext URI for p14:showMediaCtrls (media UI during slide show)
+EXT_SHOW_MEDIA_CTRLS = "{2FDB2607-1784-4EEB-B798-7EB5836EED8A}"
 
 
 def probe(path):
@@ -125,6 +130,33 @@ def set_timing(slide, timing):
         sld.append(timing)
 
 
+def set_media_controls(prs, show):
+    """Set Slide Show > Show Media Controls in ppt/presProps.xml."""
+    part = next(r.target_part for r in prs.part.rels.values()
+                if r.reltype.endswith("/presProps"))
+    root = etree.fromstring(part.blob)
+    show_pr = root.find(f"{{{NS_P}}}showPr")
+    if show_pr is None:
+        # schema order: htmlPubPr?, webPr?, prnPr?, showPr?, clrMru?, extLst?
+        show_pr = etree.Element(f"{{{NS_P}}}showPr", showNarration="1")
+        later = [root.find(f"{{{NS_P}}}{t}") for t in ("clrMru", "extLst")]
+        later = [e for e in later if e is not None]
+        if later:
+            later[0].addprevious(show_pr)
+        else:
+            root.append(show_pr)
+    ext_lst = show_pr.find(f"{{{NS_P}}}extLst")
+    if ext_lst is None:
+        ext_lst = etree.SubElement(show_pr, f"{{{NS_P}}}extLst")
+    for ext in ext_lst.findall(f"{{{NS_P}}}ext[@uri='{EXT_SHOW_MEDIA_CTRLS}']"):
+        ext_lst.remove(ext)
+    ext = etree.SubElement(ext_lst, f"{{{NS_P}}}ext", uri=EXT_SHOW_MEDIA_CTRLS)
+    etree.SubElement(ext, f"{{{NS_P14}}}showMediaCtrls", nsmap={"p14": NS_P14},
+                     val="1" if show else "0")
+    part._blob = etree.tostring(root, xml_declaration=True, encoding="UTF-8",
+                                standalone=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("pdf", type=Path)
@@ -133,6 +165,8 @@ def main():
                     help="page render resolution (220 dpi on 16x9 cm beamer = ~1390 px wide)")
     ap.add_argument("--cache", type=Path, default=Path("build/pptx"),
                     help="where transcoded clips are kept between runs")
+    ap.add_argument("--media-controls", action="store_true",
+                    help="keep the play bar visible on hover during the slide show")
     a = ap.parse_args()
 
     a.cache.mkdir(parents=True, exist_ok=True)
@@ -168,6 +202,7 @@ def main():
             set_timing(slide, autoplay_timing(videos))
             n_videos += len(videos)
 
+    set_media_controls(prs, a.media_controls)
     prs.save(a.pptx)
     mb = a.pptx.stat().st_size / 1e6
     print(f"{a.pptx}: {len(doc)} slides, {n_videos} videos, {mb:.0f} MB")
